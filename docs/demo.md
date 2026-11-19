@@ -33,7 +33,3 @@ Ejecuta `./simulador` y escribe estos cinco números, uno por línea, pulsando E
 | Tamaño máximo de archivo (KB) | 1024 |
 
 El disco tiene cuatro bloques. A los 2 s, el primer archivo los ocupa todos. A los 4 s, el siguiente intento necesita cuatro bloques y encuentra cero libres. El resumen muestra un archivo creado, 100 % de utilización y cero consultas simuladas.
-
-## Guía para grabar
-
-El orden de grabación, los comandos y el guion que puedes leer están en [GUIA_VIDEO_PASO_A_PASO.docx](GUIA_VIDEO_PASO_A_PASO.docx) y [guion_video.md](guion_video.md).
