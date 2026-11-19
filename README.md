@@ -43,7 +43,7 @@ make demo-indexada
 make demo-fragmentacion
 ```
 
-Consulta [los ejemplos y resultados esperados](docs/demo.md). Para grabar el video abre la [guía Word de grabación](docs/GUIA_VIDEO_PASO_A_PASO.docx) o [su copia Markdown](docs/guion_video.md). Para estudiar abre el [Word de defensa oral](docs/DEFENSA_ORAL_TAREA3.docx) o [su copia Markdown](docs/defensa_oral.md).
+Consulta [los ejemplos y resultados esperados](docs/demo.md).
 
 ## Funcionamiento
 
