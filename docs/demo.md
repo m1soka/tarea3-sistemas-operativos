@@ -4,19 +4,19 @@ Desde la raíz del proyecto en Linux, compila con `make`. Cada objetivo configur
 
 | Comando | Disco (MB) | Bloque (KB) | Mín.–máx. (KB) | Semilla | Tiempo real medido en Linux | Motivo de fin |
 |---|---:|---:|---:|---:|---:|---|
-| `make demo-contigua` | 1 | 32 | 8–48 | 1 | 62,007 s | Espacio insuficiente en t=62 s |
-| `make demo-enlazada` | 1 | 16 | 16–64 | 7 | 56,004 s | Espacio insuficiente en t=56 s |
-| `make demo-indexada` | 1 | 16 | 8–48 | 1 | 54,006 s | Espacio insuficiente en t=54 s |
-| `make demo-fragmentacion` | 1 | 32 | 8–55 | 7 | 46,016 s | Fragmentación externa en t=46 s |
+| `make demo-contigua` | 1 | 32 | 8–48 | 1 | 72,005 s | Espacio insuficiente en t=72 s |
+| `make demo-enlazada` | 1 | 16 | 16–64 | 7 | 58,006 s | Espacio insuficiente en t=58 s |
+| `make demo-indexada` | 1 | 16 | 8–48 | 1 | 58,006 s | Espacio insuficiente en t=58 s |
+| `make demo-fragmentacion` | 1 | 32 | 8–55 | 7 | 44,006 s | Fragmentación externa en t=44 s |
 
-El tiempo medido incluye el arranque del objetivo `make` con el ejecutable ya compilado. El calendario se mide desde que arranca la simulación de cada caso. La primera creación ocurre a los 2 s. La primera eliminación y el primer acceso ocurren a los 35 s, tras un período inicial de 30 s. Si coinciden los eventos, se elimina, se intenta crear y, si la creación tuvo éxito, se accede. El intento de asignación fallido detiene la simulación en ese mismo instante.
+El tiempo medido incluye el arranque del objetivo `make` con el ejecutable ya compilado. La primera creación ocurre a los 2 s. La eliminación y el acceso comienzan en t=30 s y se repiten en t=35 s, t=40 s y así sucesivamente. En t=30 s coinciden con una creación. Se elimina, se intenta crear y, si la creación tuvo éxito, se accede. El intento de asignación fallido detiene la simulación en ese mismo instante.
 
 ## Qué mirar en cada ejecución
 
-- **Contigua.** En t=35 se elimina el archivo 2 y se libera el bloque físico 2. En t=36 el archivo 18 reutiliza ese bloque. El acceso en t=35 lee el físico 17 una vez. El intento final necesita 2 bloques y queda 1 libre.
-- **Enlazada.** En t=35 se libera la cadena del archivo 11 y se consulta la posición 49.912 del archivo 6. Se llega al físico 17 con 4 lecturas. En t=36 se reutilizan 30 y 31, y en t=38 aparece la cadena 32 → 33 → 51. El intento final necesita 4 bloques y quedan 3 libres.
-- **Indexada.** En t=35 se liberan un índice y dos bloques de datos del archivo 2. La siguiente creación reutiliza el índice 4 y apunta al bloque 5. El primer acceso lee el índice y después los datos, con 2 lecturas. El intento final requiere 3 bloques de datos y 1 índice, con 0 libres.
-- **Fragmentación.** En t=45, la eliminación deja dos bloques libres separados, 23 y 31. En t=46 el nuevo archivo necesita 2 bloques. El mayor tramo libre mide 1 bloque y el resumen registra 50,00 % de fragmentación externa.
+- **Contigua.** En t=30 se elimina el archivo 11 y el archivo 15 reutiliza su bloque físico 13. El acceso de ese mismo instante lee una vez el bloque del archivo recién creado. El intento final necesita 2 bloques y quedan 0 libres.
+- **Enlazada.** En t=30 se libera la cadena del archivo 5 y el archivo 15 reutiliza los bloques 10 a 13. Se consulta la posición 18.119 del archivo 6. Se llega al físico 15 con 2 lecturas. En t=42 aparece la cadena 13 → 51 → 52 → 53. El intento final necesita 3 bloques y quedan 2 libres.
+- **Indexada.** En t=30 se liberan un índice y dos bloques de datos del archivo 11. El archivo 15 reutiliza el índice 31 y sus dos bloques. El primer acceso lee el índice 31 y después el bloque de datos 32. El intento final requiere 1 bloque de datos y 1 índice, con 1 bloque libre.
+- **Fragmentación.** En t=40 se libera el bloque 6. Tras la creación de t=42, quedan dos bloques libres separados, 6 y 31. En t=44 el nuevo archivo necesita 2 bloques. El mayor tramo libre mide 1 bloque y el resumen registra 50,00 % de fragmentación externa.
 
 En las líneas `Mapa`, el punto representa un bloque libre, `D` uno de datos e `I` uno de índice. `Archivos [id:inicio/datos/indices]` muestra esos cuatro campos por cada archivo incluido en la vista. El resumen de disco de cada evento muestra bloques usados y libres, número de tramos libres, longitud del mayor y fragmentación externa. La vista abrevia mapas y asignaciones extensas con puntos suspensivos.
 

@@ -67,7 +67,7 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(self.stat(output, "Tiempo simulado"), finish)
         expected = []
         for second in range(1, finish + 1):
-            maintenance = second >= 35 and (second - 35) % 5 == 0
+            maintenance = second >= 30 and (second - 30) % 5 == 0
             if maintenance:
                 expected.append((second, "ELIMINACION"))
             if second == finish:
@@ -111,7 +111,9 @@ class SimulatorTests(unittest.TestCase):
                                delta=0.00501)
 
     def check_fixed_trace(self, output, method):
-        self.check_timeline(output)
+        events = self.check_timeline(output)
+        for action in ("ELIMINACION", "ACCESO"):
+            self.assertEqual([t for t, kind, _ in events if kind == action][:3], [30, 35, 40])
         block_size = 16 * 1024
         payload = block_size - 4 if method == 2 else block_size
         physical = ["."] * 64
@@ -187,7 +189,6 @@ class SimulatorTests(unittest.TestCase):
         self.assertIsNone(pending)
         self.assertGreater(deleted, 1)
         self.assertGreater(len(reads), 1)
-        self.assertIn("[t=40s] ELIMINACION", output)
         self.assertEqual(physical.count("."), 0)
         self.assertIn("Motivo de finalizacion: espacio insuficiente", output)
         self.check_summary(output, data=physical.count("D"), indices=physical.count("I"),
@@ -214,6 +215,42 @@ class SimulatorTests(unittest.TestCase):
                 output = self.successful_output((1, 16, method, 16, 16))
                 self.check_fixed_trace(output, method)
 
+    def test_first_maintenance_frees_space_before_creation_and_access(self):
+        # Cada geometría queda llena con las catorce creaciones previas a t=30.
+        geometries = ((1, 73, 14, 0), (2, 36, 28, 0), (3, 36, 14, 14))
+        for method, block, data_count, index_count in geometries:
+            with self.subTest(method=method):
+                output = self.successful_output((1, block, method, block, block))
+                events = self.check_timeline(output)
+                before, at_30 = events[:14], events[14:17]
+                self.assertEqual([(t, kind) for t, kind, _ in before],
+                                 [(t, "CREACION") for t in range(2, 30, 2)])
+                self.assertEqual([(t, kind) for t, kind, _ in at_30],
+                                 [(30, "ELIMINACION"), (30, "CREACION"), (30, "ACCESO")])
+                removed = DELETION.match(at_30[0][2])
+                created = CREATION.fullmatch(at_30[1][2])
+                accessed = ACCESS.fullmatch(at_30[2][2])
+                self.assertIsNotNone(removed)
+                self.assertIsNotNone(created)
+                self.assertIsNotNone(accessed)
+                self.assertEqual(int(removed[2]), int(created[3]) + int(created[4]))
+                self.assertEqual(int(created[1]), 15)
+                self.assertNotEqual(accessed[1], removed[1])
+                self.assertEqual(events[-1][:2], (32, "FIN"))
+                self.assertIn("motivo=espacio insuficiente", events[-1][2])
+                self.check_summary(output, data=data_count, indices=index_count,
+                                   total=data_count + index_count, created=15, deleted=1,
+                                   reads=[int(accessed[7])])
+
+    def test_creation_failure_at_first_maintenance_skips_access(self):
+        output = self.successful_output((1, 64, 1, 1, 100), seed=19)
+        events = self.check_timeline(output)
+        self.assertEqual([kind for t, kind, _ in events if t == 30], ["ELIMINACION", "FIN"])
+        self.assertRegex(events[-2][2], r"^archivo=\d+ liberados=1 ")
+        self.assertRegex(events[-1][2],
+                         r"^motivo=espacio insuficiente .* requeridos=2 libres=1 mayor_tramo=1$")
+        self.check_summary(output, data=15, indices=0, total=16, created=14, deleted=1, reads=[])
+
     def test_configuration_errors(self):
         cases = (
             (0, 1, 1, 1, 1), (1, 0, 1, 1, 1), (1, 1, 1, 0, 1), (1, 1, 1, 1, 0),
@@ -234,8 +271,8 @@ class SimulatorTests(unittest.TestCase):
 
     def test_contiguous_failure_with_free_space(self):
         scenarios = (
-            ((1, 8, 1, 40, 64), 2, 38, (8, 9, 6)),
-            ((1, 16, 1, 8, 56), 3, 60, (3, 5, 1)),
+            ((1, 8, 1, 40, 64), 14, 40, (8, 13, 6)),
+            ((1, 16, 1, 8, 56), 3, 68, (3, 4, 2)),
         )
         for values, seed, finish, expected in scenarios:
             with self.subTest(seed=seed):

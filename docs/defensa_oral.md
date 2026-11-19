@@ -71,7 +71,7 @@ Este reparto permite probar los mecanismos de asignación con entradas exactas y
 
 ### Tiempo y aleatoriedad
 
-`simulator_run` comienza con `next_create = 2` y `next_maintenance = 35`. Toma el menor de los dos plazos. Siempre que ambos vencen, `delete_file` ocurre antes de `create_file` y `access_file` al final. El primer empate es a los 40 segundos. Si una creación falla, el bucle termina en ese punto, incluso si había una consulta programada para ese mismo segundo. Los plazos avanzan por múltiplos de 2 y 5, respectivamente.
+`simulator_run` comienza con `next_create = 2` y `next_maintenance = 30`. Toma el menor de los dos plazos. Siempre que ambos vencen, `delete_file` ocurre antes de `create_file` y `access_file` al final. La primera eliminación y el primer acceso están programados a los 30 segundos, cuando también vence una creación. Si esa creación u otra posterior falla, el bucle termina en ese punto, incluso si había una consulta programada para el mismo segundo. Los plazos de eliminación y acceso siguen en 35, 40 y cada 5 segundos. La creación conserva su intervalo de 2 segundos.
 
 `wait_for_event` suma el plazo al inicio tomado con `CLOCK_MONOTONIC` y llama a `clock_nanosleep` con `TIMER_ABSTIME`. Si recibe `EINTR`, repite la espera con el mismo destino. `--fast` salta esa espera y toma las mismas decisiones en los mismos tiempos simulados. El límite normal de la simulación lo marca una creación fallida por capacidad o fragmentación. Una falla del entorno, por ejemplo durante una reserva de memoria, se informa por separado.
 
@@ -91,10 +91,10 @@ Este reparto permite probar los mecanismos de asignación con entradas exactas y
 
 | Tiempo simulado | Lo que muestra la consola | Cómo explicarlo |
 |---|---|---|
-| 35 s | Se elimina el archivo 11 y se liberan los bloques 15 y 16. Quedan 8 bloques libres, con un tramo máximo de 6. | Los bloques 15 y 16 quedan separados del último tramo libre. La fragmentación pasa a `100 × (8 − 6) / 8 = 25 %`. |
-| 35 s | El archivo 6 pide la posición 40.696. Aparece bloque lógico 1, bloque físico 8, desplazamiento 7.928 y 1 acceso. | Un bloque tiene 32.768 bytes. Se divide `40.696 ÷ 32.768`, con cociente 1 y resto 7.928. El archivo parte en 7, por lo que `7 + 1 = 8`. |
-| 36 s | El archivo 18 se ubica en `15..16`. | *First Fit* reutiliza el tramo recién liberado. El espacio libre queda en un solo tramo y la fragmentación cae a 0 %. |
-| 46 s | `FIN` indica que se requieren 2 bloques, hay 2 libres y el tramo mayor mide 1. | La creación necesita continuidad. Los 2 bloques disponibles están separados y la métrica final da 50 %. |
+| 30 s | Se elimina el archivo 5 y se libera el bloque 6. Quedan 11 bloques libres, con un tramo máximo de 10. | El bloque 6 queda separado del último tramo libre. La fragmentación sube a `100 × (11 − 10) / 11 ≈ 9,09 %`. |
+| 30 s | El archivo 15 se crea en el bloque 6. | *First Fit* reutiliza el bloque recién liberado. Los 10 bloques libres quedan en un solo tramo y la fragmentación vuelve a 0 %. |
+| 30 s | El archivo 6 pide la posición 28.359. Aparece bloque lógico 0, bloque físico 7, desplazamiento 28.359 y 1 acceso. | El bloque admite 32.768 bytes. Al dividir `28.359 ÷ 32.768`, el cociente es 0 y el resto es 28.359. Como el archivo parte en 7, `7 + 0 = 7`. |
+| 44 s | `FIN` indica que se requieren 2 bloques, hay 2 libres y el tramo mayor mide 1. | La creación necesita continuidad. Los 2 bloques disponibles están separados y la métrica final da 50 %. |
 
 ## C. Fórmulas y ejercicios resueltos
 
@@ -323,9 +323,9 @@ Las unidades de entrada se llaman MB y KB. El programa interpreta 1 MB como 1.02
 
 #### 32. ¿Cuándo arrancan los eventos y qué pasa si coinciden?
 
-**Respuesta corta.** Se crea desde `t = 2 s`. Se borra y se consulta desde `t = 35 s`. Cuando coinciden, se borra, se crea y se consulta.
+**Respuesta corta.** Se crea desde `t = 2 s`. La primera eliminación y el primer acceso se programan en `t = 30 s` y se repiten cada 5 segundos. Cuando coinciden, se borra, se crea y se consulta.
 
-**Explicación.** El inicio se toma como `t = 0`. Después de 30 segundos se completa el primer intervalo de cinco, así que los eventos periódicos de borrado y lectura comienzan a los 35. En `t = 40`, una creación puede reutilizar el espacio que acaba de liberar el borrado. Si esa creación falla, la simulación concluye en ese punto.
+**Explicación.** El inicio se toma como `t = 0`. Al cumplirse 30 segundos se programa la primera eliminación y la primera consulta. Como `30` también es múltiplo de `2`, la creación puede reutilizar el espacio que acaba de liberar el borrado. La consulta elige entre los archivos que quedan después de la creación. Si la creación falla, la simulación concluye en ese punto.
 
 #### 33. ¿Por qué el simulador usa un solo bucle de eventos?
 
@@ -363,7 +363,7 @@ Las unidades de entrada se llaman MB y KB. El programa interpreta 1 MB como 1.02
 
 **Fórmulas esenciales.** `N = piso(bytesDisco / B)`. `D = techo(F / U)`. `C = piso(B / 4) − 1`. `j = piso(x / U)`. `d = x mod U`. Utilización `100 × ocupados / N`. Fragmentación externa `100 × (libres − mayorTramo) / libres`. Promedio `sumaAccesos / consultasExitosas`.
 
-**Calendario.** Crear en `2, 4, 6, …`. Eliminar y acceder en `35, 40, 45, …`. En empate, eliminar → crear → acceder, hasta un fallo de creación.
+**Calendario.** Crear en `2, 4, 6, …`. Eliminar y acceder en `30, 35, 40, …`. En empate, eliminar → crear → acceder, hasta un fallo de creación.
 
 **Preguntas trampa.**
 

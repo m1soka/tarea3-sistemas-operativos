@@ -11,7 +11,7 @@
 enum {
     CREATE_PERIOD = 2,
     MAINTENANCE_PERIOD = 5,
-    WARMUP = 30,
+    FIRST_MAINTENANCE = 30,
     TABLE_PREVIEW = 10,
     MAP_PREVIEW = 64,
     BLOCK_PREVIEW = 12
@@ -253,7 +253,7 @@ static void show_configuration(const Config *config)
     printf("Rango de archivos: %" PRIu64 "..%" PRIu64 " KB\n",
            config->min_file_kb, config->max_file_kb);
     printf("Calendario: creacion cada %d s, eliminacion y acceso desde t=%d s cada %d s.\n",
-           CREATE_PERIOD, WARMUP + MAINTENANCE_PERIOD, MAINTENANCE_PERIOD);
+           CREATE_PERIOD, FIRST_MAINTENANCE, MAINTENANCE_PERIOD);
 }
 
 static void show_summary(const Simulation *simulation, uint64_t now, const char *reason)
@@ -294,7 +294,7 @@ int simulator_run(const Config *config)
     Simulation simulation = { .config = config, .random_state = config->seed };
     struct timespec start = {0};
     uint64_t next_create = CREATE_PERIOD;
-    uint64_t next_maintenance = WARMUP + MAINTENANCE_PERIOD;
+    uint64_t next_maintenance = FIRST_MAINTENANCE;
     uint64_t now;
     const char *reason = "error durante la simulacion";
     int exit_status = EXIT_FAILURE;

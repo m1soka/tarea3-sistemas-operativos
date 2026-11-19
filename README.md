@@ -63,7 +63,7 @@ Una solicitud de acceso entrega una posición lógica de byte `p` entre 0 y `S �
 
 ### Calendario
 
-El reloj monotónico empieza al terminar la configuración. Las creaciones se intentan en `t = 2, 4, 6, …`. Interpretamos los primeros 30 segundos como una fase inicial completa y el primer período de 5 segundos como `t = 35`. Después hay eliminación y acceso en `35, 40, 45, …`. Si coinciden eventos, se ejecuta eliminación, creación y acceso en ese orden. Ante una creación fallida la simulación termina en ese punto. Cada plazo se calcula respecto al instante inicial, evitando acumular la duración de los eventos en las esperas.
+El reloj monotónico empieza al terminar la configuración. Las creaciones se intentan en `t = 2, 4, 6, …`. La primera eliminación y el primer acceso se programan exactamente en `t = 30 s`, al cumplirse los primeros 30 segundos. Se repiten en `t = 35, 40, 45, …`. Cuando coinciden eventos, como en `t = 30`, se elimina, se intenta crear y se accede en ese orden. Ante una creación fallida la simulación termina en ese punto. Cada plazo se calcula respecto al instante inicial, evitando acumular la duración de los eventos en las esperas.
 
 La eliminación escoge un archivo existente y libera todos sus bloques. El acceso escoge un archivo existente y un byte válido. Ambas selecciones se realizan al azar, por separado. Si el catálogo está vacío se registra el evento sin ejecutar una selección. El catálogo puede mover su último descriptor al liberar una entrada, por lo que conviene identificar cada archivo por su ID.
 
@@ -95,4 +95,4 @@ make sanitizers
 
 `make test` ejecuta pruebas del modelo y del ejecutable, incluida una corrida en tiempo real. La opción `--fast` de pruebas conserva el calendario, omitiendo las esperas reales. El objetivo `make sanitizers` ejecuta las mismas pruebas con AddressSanitizer, detección de fugas y UndefinedBehaviorSanitizer.
 
-La verificación de entrega en Linux con GCC 14.2.0 aprobó la compilación estricta y los 6 grupos de pruebas en C y 9 de integración en ambos objetivos. Las cuatro demostraciones también se ejecutaron con reloj real. Los tiempos medidos y los eventos de referencia están en [docs/demo.md](docs/demo.md).
+La verificación de entrega en Linux con GCC 14.2.0 aprobó la compilación y los 6 grupos de pruebas en C y 11 de integración con `make test` y `make sanitizers`. Las cuatro demostraciones también se ejecutaron con reloj real. Los tiempos medidos y los eventos de referencia están en [docs/demo.md](docs/demo.md).
