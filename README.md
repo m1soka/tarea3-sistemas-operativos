@@ -1,6 +1,21 @@
-# Tarea 3 de Sistemas Operativos
+# Simulador de asignación de disco · Tarea 3 de Sistemas Operativos
 
 Simulador en C17 de asignación contigua, enlazada e indexada sobre un disco lógico. El proyecto se compila y ejecuta en Linux con GCC, GNU Make y la biblioteca POSIX. Python 3 se usa en las pruebas de integración.
+
+## Comparar las tres estrategias
+
+Con GCC, Make y Python 3 instalados, ejecuta desde la raíz del proyecto
+
+```sh
+make test
+for metodo in 1 2 3; do
+  printf '1\n64\n%s\n1\n100\n' "$metodo" | ./simulador --fast --seed 77
+done
+```
+
+Cada ejecución usa 16 bloques de 64 KB y archivos de 1 a 100 KB. Compara las ubicaciones y la cantidad de bloques de índice. El [simulador](src/simulator.c) organiza los eventos y el [modelo del disco](src/disk.c) resuelve la asignación. El tiempo simulado representa el calendario de eventos, sin medir el rendimiento de un disco físico.
+
+La prueba `test_seed_boundaries_reproduce_events`, preparada con asistencia de IA, compara dos ejecuciones de cada estrategia con las semillas 0 y 2⁶⁴ − 1.
 
 ## Compilación y ejecución
 

@@ -194,6 +194,18 @@ class SimulatorTests(unittest.TestCase):
         self.check_summary(output, data=physical.count("D"), indices=physical.count("I"),
                            total=64, created=created, deleted=deleted, reads=reads)
 
+    def test_seed_boundaries_reproduce_events(self):
+        for method in (1, 2, 3):
+            for seed in (0, 2**64 - 1):
+                with self.subTest(method=method, seed=seed):
+                    values = (1, 64, method, 1, 100)
+                    first = self.successful_output(values, seed=seed)
+                    self.assertIn(f"semilla={seed}\n", first)
+                    events = event_lines(first)
+                    self.assertTrue(events)
+                    replay = self.successful_output(values, seed=seed)
+                    self.assertEqual(events, event_lines(replay))
+
     def test_cli_help_and_errors(self):
         help_output = self.successful_output(args=["--help"])
         self.assertIn("--seed N", help_output)
