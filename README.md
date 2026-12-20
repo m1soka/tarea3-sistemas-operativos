@@ -111,3 +111,9 @@ make sanitizers
 `make test` ejecuta pruebas del modelo y del ejecutable, incluida una corrida en tiempo real. La opción `--fast` de pruebas conserva el calendario, omitiendo las esperas reales. El objetivo `make sanitizers` ejecuta las mismas pruebas con AddressSanitizer, detección de fugas y UndefinedBehaviorSanitizer.
 
 La verificación de entrega en Linux con GCC 14.2.0 aprobó la compilación y los 6 grupos de pruebas en C y 11 de integración con `make test` y `make sanitizers`. Las cuatro demostraciones también se ejecutaron con reloj real. Los tiempos medidos y los eventos de referencia están en [docs/demo.md](docs/demo.md).
+
+## Qué aprendí
+
+Aprendí que contar bloques libres no basta para saber si un archivo cabe. La asignación contigua necesita un tramo seguido, mientras que la indexada reserva espacio para los índices. Usar la misma semilla permite comparar las estrategias con la misma secuencia de solicitudes.
+
+El código propio se distribuye con [licencia MIT](LICENSE).
